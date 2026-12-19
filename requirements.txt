@@ -1,0 +1,6 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+requests>=2.31
+edge-tts>=6.1
+imageio-ffmpeg>=0.5
+python-dotenv>=1.0
