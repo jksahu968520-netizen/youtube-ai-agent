@@ -42,15 +42,23 @@ jobs:
           fi
 
       - name: YouTube login secret se lagao
+        id: auth
         env:
           YOUTUBE_AUTH: ${{ secrets.YOUTUBE_AUTH }}
-        run: python -m app.runner --setup
+        run: |
+          if [ -z "$YOUTUBE_AUTH" ]; then
+            echo "::notice::GitHub secret YOUTUBE_AUTH nahi mila. YouTube judne tak Auto Pilot skip."
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+          else
+            python -m app.runner --setup
+          fi
 
       - name: Auto Pilot chalao
+        if: steps.auth.outputs.skip != '1'
         env:
           YOUTUBE_AUTH: ${{ secrets.YOUTUBE_AUTH }}
         run: python -m app.runner --max-minutes 38
 
       - name: Data save karo
-        if: always()
-        run: bash scripts/save_data.sh
+        if: always() && steps.auth.outputs.skip != '1'
+        run: bash scripts/save_data.sj
