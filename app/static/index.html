@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YouTube AI Agent</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="play">▶</span> YouTube AI Agent</div>
+  <span id="yt-badge" class="badge badge-off">YouTube: juda nahi</span>
+</header>
+
+<main class="wrap">
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- 1. Studio -->
+  <section class="card" id="studio-card">
+    <div class="card-head">
+      <h2><span class="num">1</span> Nayi video banao</h2>
+      <p class="sub">Free AI script likhega, tasveerein banayega, awaaz dega aur poori video jodega. Aapko sirf topic dena hai.</p>
+    </div>
+    <div class="create-row">
+      <input id="topic" type="text" maxlength="120" placeholder="Topic likho... (khali chhodo to AI khud topic chun lega)">
+      <button id="btn-create" class="btn btn-primary">🎬 Video banao</button>
+    </div>
+    <p class="hint" id="create-hint">Ek video banne me 4-7 minute lag sakte hain (free AI ki speed ke hisaab se).</p>
+
+    <div id="progress-box" class="progress-box hidden">
+      <div class="bar"><div id="bar-fill" class="bar-fill"></div></div>
+      <div class="progress-row">
+        <span id="job-step">...</span>
+        <span id="job-percent">0%</span>
+      </div>
+    </div>
+
+    <div id="result-box" class="result hidden">
+      <div class="video-col">
+        <div class="phone" id="phone-frame">
+          <video id="video-player" controls playsinline preload="metadata"></video>
+        </div>
+        <div class="result-title" id="result-title"></div>
+      </div>
+      <div class="form-col">
+        <label>Video ka Title
+          <input id="upd-title" type="text" maxlength="100">
+        </label>
+        <label>Description
+          <textarea id="upd-desc" rows="5"></textarea>
+        </label>
+        <div class="two">
+          <label>Privacy
+            <select id="upd-privacy">
+              <option value="public">Public (sabko dikhega)</option>
+              <option value="unlisted">Unlisted (sirf link wale)</option>
+              <option value="private">Private (sirf aap)</option>
+            </select>
+          </label>
+          <div class="field-note">
+            <span class="muted">Tags</span>
+            <span id="upd-tags" class="tags"></span>
+          </div>
+        </div>
+        <div id="quality-box" class="quality-box hidden"></div>
+        <button id="btn-upload" class="btn btn-red">▶ YouTube par post karo</button>
+        <div id="upload-msg" class="upload-msg hidden"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Auto Pilot -->
+  <section class="card" id="autopilot-card">
+    <div class="card-head">
+      <h2><span class="num">2</span> Auto Pilot <span id="auto-pill" class="pill">Band hai</span></h2>
+      <p class="sub">Agent khud topic chunta hai, video banata hai, quality check karta hai, upload karta hai, aur jis topic par zyada views aate hain usi par agli video banata hai.</p>
+    </div>
+    <div id="auto-offline" class="warn-box hidden">Auto Pilot shuru karne ke liye pehle neeche "Meri YouTube channel" me YouTube se judo. Uske baad ye apne aap chalta rahega.</div>
+    <div id="auto-paused" class="error-box hidden"></div>
+    <div class="auto-grid">
+      <label class="switch-row"><input type="checkbox" id="auto-mode"><span><b>Auto mode</b><br><span class="muted">Agent khud videos banaye aur post kare</span></span></label>
+      <label class="switch-row"><input type="checkbox" id="auto-upload"><span><b>Bina puche upload</b><br><span class="muted">Quality pass hote hi upload</span></span></label>
+      <label>Roz kitni videos
+        <select id="auto-posts">
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+        </select>
+      </label>
+    </div>
+    <label>Apne topics (optional, ek line me ek)
+      <textarea id="auto-queue" rows="2" placeholder="jaise: सुबह जल्दी उठने का असली तरीका&#10;छोटी आदतें जो जिंदगी बदल दें"></textarea>
+    </label>
+    <div class="btn-row">
+      <button id="btn-auto-save" class="btn btn-primary" type="button">Auto Pilot save karo</button>
+      <button id="btn-auto-run" class="btn" type="button">Abhi ek video banao</button>
+      <button id="btn-auto-sync" class="btn" type="button">Stats refresh karo</button>
+    </div>
+    <p class="hint" id="auto-next"></p>
+    <div class="goal-grid">
+      <div class="goal">
+        <div class="goal-top"><span>Subscribers</span><b id="goal-subs-text">0 / 1,000</b></div>
+        <div class="goal-bar"><div class="goal-fill" id="goal-subs-bar"></div></div>
+      </div>
+      <div class="goal">
+        <div class="goal-top"><span>Watch hours (long videos)</span><b id="goal-hours-text">0 / 4,000</b></div>
+        <div class="goal-bar"><div class="goal-fill" id="goal-hours-bar"></div></div>
+      </div>
+      <div class="goal">
+        <div class="goal-top"><span>Shorts views (1 crore)</span><b id="goal-shorts-text">0 / 1,00,00,000</b></div>
+        <div class="goal-bar"><div class="goal-fill" id="goal-shorts-bar"></div></div>
+      </div>
+    </div>
+    <p class="hint" id="goal-note"></p>
+    <h3>Sabse zyada views wali video</h3>
+    <div id="auto-top" class="muted">Abhi koi video upload nahi hui.</div>
+    <h3>Auto Pilot log</h3>
+    <div id="auto-log" class="auto-log"><p class="muted">Abhi koi kaam nahi hua.</p></div>
+  </section>
+
+  <div class="grid">
+    <!-- 3. Channel -->
+    <section class="card" id="channel-card">
+      <h2><span class="num">3</span> Meri YouTube channel</h2>
+
+      <div id="not-connected">
+        <div id="yt-setup">
+          <ol class="steps">
+            <li><a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> kholo, naya project banao (ya purana chuno).</li>
+            <li>Us project me <b>YouTube Data API v3</b> enable karo (Library me search karo).</li>
+            <li><b>OAuth consent screen</b> me External chuno, aur apna Gmail <b>Test users</b> me add karo.</li>
+            <li><b>Credentials → Create Credentials → OAuth client ID → Web application</b>. "Authorized redirect URIs" me ye link daalo:
+              <div class="copy-row">
+                <code id="redirect-uri">...</code>
+                <button class="btn btn-small" id="btn-copy-uri" type="button">Copy</button>
+              </div>
+            </li>
+            <li>Client ID aur Client Secret niche daalo, Save karo, phir "YouTube se judo" dabao. Popup me apne channel wale Gmail se allow karo.</li>
+          </ol>
+          <div class="two">
+            <label>Client ID
+              <input id="yt-client-id" type="text" autocomplete="off" placeholder="xxxxx.apps.googleusercontent.com">
+            </label>
+            <label>Client Secret
+              <input id="yt-client-secret" type="password" autocomplete="off" placeholder="GOCSPX-...">
+            </label>
+          </div>
+          <div class="btn-row">
+            <button id="btn-save-yt" class="btn" type="button">Save karo</button>
+            <button id="btn-connect" class="btn btn-red" type="button">YouTube se judo</button>
+          </div>
+          <p class="hint">Note: jab tak aapka Google Cloud project verify nahi hota, YouTube API se upload hui video <b>Private</b> reh sakti hai. Public karna ho to Google ke "YouTube API Services audit" form me request daalo. Aap video ko YouTube Studio se public kar sakte ho.</p>
+        </div>
+        <div id="yt-error" class="error-box hidden"></div>
+      </div>
+
+      <div id="connected" class="hidden">
+        <div class="channel-head">
+          <img id="ch-avatar" alt="">
+          <div>
+            <div id="ch-title" class="ch-title"></div>
+            <div id="ch-stats" class="muted"></div>
+          </div>
+        </div>
+        <div id="ch-error" class="error-box hidden"></div>
+        <div class="cloud-box">
+          <h3>Server band ho to bhi chalta rahe (GitHub)</h3>
+          <p class="hint">GitHub par public repo banao aur waha ye code daalo. Phir niche wala setup copy karke repo ke <b>Settings → Secrets and variables → Actions</b> me <b>YOUTUBE_AUTH</b> naam ka secret banao. Uske baad GitHub har ghante Auto Pilot chalayega, chahe ye server ya chat band ho. Detail steps README me hain.</p>
+          <div class="copy-row">
+            <button id="btn-export" class="btn btn-small" type="button">GitHub ke liye setup copy karo</button>
+          </div>
+          <div id="export-box" class="hidden">
+            <textarea id="export-text" readonly rows="3" placeholder="Setup yahan aayega"></textarea>
+          </div>
+        </div>
+        <h3>Recent videos</h3>
+        <div id="recent-list" class="recent-list"></div>
+        <div class="btn-row">
+          <button id="btn-refresh-ch" class="btn btn-small" type="button">Refresh karo</button>
+          <button id="btn-disconnect" class="btn btn-ghost btn-small" type="button">Disconnect karo</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Settings -->
+    <section class="card" id="settings-card">
+      <h2><span class="num">4</span> Settings</h2>
+      <label>Channel ka niche / topic
+        <input id="set-niche" type="text" maxlength="80" placeholder="jaise: मोटिवेशन, टेक्नोलॉजी, कुकिंग">
+      </label>
+      <p class="hint">AI isi niche par topic chunega aur script likhega.</p>
+      <div class="two">
+        <label>Language
+          <select id="set-language">
+            <option value="hindi">Hindi</option>
+            <option value="english">English</option>
+          </select>
+        </label>
+        <label>Awaaz
+          <select id="set-voice"></select>
+        </label>
+      </div>
+      <div class="two">
+        <label>Video type
+          <select id="set-format">
+            <option value="short">Shorts (9:16 vertical)</option>
+            <option value="landscape">Normal (16:9)</option>
+          </select>
+        </label>
+        <label>Default privacy
+          <select id="set-privacy">
+            <option value="public">Public</option>
+            <option value="unlisted">Unlisted</option>
+            <option value="private">Private</option>
+          </select>
+        </label>
+      </div>
+      <div class="two">
+        <label>Scenes (video ki lambai)
+          <select id="set-scenes">
+            <option value="3">3 (chhoti video)</option>
+            <option value="4">4</option>
+            <option value="5">5 (theek hai)</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8 (lambi video)</option>
+          </select>
+        </label>
+        <label>Category
+          <select id="set-category"></select>
+        </label>
+      </div>
+      <button id="btn-save-settings" class="btn btn-primary" type="button">Settings save karo</button>
+      <p class="hint" id="ai-provider-hint"></p>
+    </section>
+  </div>
+
+  <!-- 5. History -->
+  <section class="card" id="history-card">
+    <h2><span class="num">5</span> Meri videos</h2>
+    <div id="history-list" class="history-list"><p class="muted" id="history-empty">Abhi koi video nahi bani.</p></div>
+  </section>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
