@@ -1,0 +1,56 @@
+name: Auto Pilot
+
+on:
+  schedule:
+    # Har ghante (UTC 17 minute par). GitHub kabhi 5-15 min late chala sakta hai.
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: autopilot
+  cancel-in-progress: false
+
+jobs:
+  autopilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fonts laao
+        run: |
+          mkdir -p assets/fonts
+          [ -s assets/fonts/NotoSans-Bold.ttf ] || curl -fsSL -o assets/fonts/NotoSans-Bold.ttf https://raw.githubusercontent.com/googlefonts/noto-fonts/main/hinted/ttf/NotoSans/NotoSans-Bold.ttf
+          [ -s assets/fonts/NotoSansDevanagari-Bold.ttf ] || curl -fsSL -o assets/fonts/NotoSansDevanagari-Bold.ttf https://raw.githubusercontent.com/googlefonts/noto-fonts/main/hinted/ttf/NotoSansDevanagari/NotoSansDevanagari-Bold.ttf
+
+      - name: Python packages install karo
+        run: pip install -q -r requirements.txt
+
+      - name: Pehle ka data laao
+        run: |
+          mkdir -p data
+          if git ls-remote --exit-code --heads origin autopilot-data >/dev/null 2>&1; then
+            git fetch --depth=1 origin autopilot-data
+            git archive FETCH_HEAD | tar -x -C data
+          fi
+
+      - name: YouTube login secret se lagao
+        env:
+          YOUTUBE_AUTH: ${{ secrets.YOUTUBE_AUTH }}
+        run: python -m app.runner --setup
+
+      - name: Auto Pilot chalao
+        env:
+          YOUTUBE_AUTH: ${{ secrets.YOUTUBE_AUTH }}
+        run: python -m app.runner --max-minutes 38
+
+      - name: Data save karo
+        if: always()
+        run: bash scripts/save_data.sh
